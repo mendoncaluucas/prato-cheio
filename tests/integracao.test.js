@@ -7,6 +7,7 @@ import { criarApp } from '../src/app.js';
 import { migrar, limparBanco, encerrar } from '../src/db.js';
 import * as repo from '../src/repositorio.js';
 import * as doacoes from '../src/doacoes.js';
+import { ongAprovada } from './ajudantes.js';
 
 const app = criarApp();
 
@@ -68,6 +69,7 @@ describe('integração entre funcionalidades', () => {
     expect((await aguardandoColeta()).body).toEqual([]);
 
     // A ONG aceita a sopa: sai de disponíveis e entra em aguardando coleta, em nome dela.
+    await ongAprovada(app, 'Amigos do Bem');
     const aceita = await aceitar(idSopa, 'Amigos do Bem');
     expect(aceita.status).toBe(200);
     expect(aceita.body).toMatchObject({ id: idSopa, status: 'aceita', ong: 'Amigos do Bem' });
@@ -173,6 +175,7 @@ describe('integração entre funcionalidades', () => {
     expect((await aguardandoColeta()).body).toEqual([]);
 
     // A doação viva segue o fluxo normal e não aparece em vencidas.
+    await ongAprovada(app, 'Amigos do Bem');
     expect((await aceitar(viva.body.id, 'Amigos do Bem')).status).toBe(200);
     expect(ids(await vencidas())).toEqual([vencida.id]);
 
@@ -191,6 +194,7 @@ describe('integração entre funcionalidades', () => {
     const criada = await publicar({ tipo: 'Sopa', quantidade: '10 porções', validade: VALIDADE_FUTURA });
     const id = criada.body.id;
     const ongs = ['Amigos do Bem', 'Mesa Solidária', 'Pão e Afeto', 'Casa Acolhe', 'Rede Vida', 'Ação Fraterna'];
+    for (const ong of ongs) await ongAprovada(app, ong);
 
     const respostas = await Promise.all(ongs.map((ong) => aceitar(id, ong)));
 
@@ -226,6 +230,7 @@ describe('integração entre funcionalidades', () => {
     const id = criada.body.id;
     const ongs = ['Amigos do Bem', 'Mesa Solidária', 'Pão e Afeto', 'Casa Acolhe', 'Rede Vida', 'Ação Fraterna'];
 
+    for (const ong of ongs) await ongAprovada(app, ong);
     const resultados = await Promise.allSettled(ongs.map((ong) => doacoes.aceitar(id, ong)));
 
     const vencedoras = resultados.filter((r) => r.status === 'fulfilled');
@@ -246,6 +251,7 @@ describe('integração entre funcionalidades', () => {
   // condicional faz com que apenas uma das duas mude o estado.
   it('cenário de erro: coleta e retirada simultâneas da mesma doação, só uma vale', async () => {
     const criada = await publicar({ tipo: 'Arroz', quantidade: '5 kg', validade: VALIDADE_FUTURA });
+    await ongAprovada(app, 'Amigos do Bem');
     const id = criada.body.id;
     await aceitar(id, 'Amigos do Bem');
 
@@ -291,6 +297,7 @@ describe('integração entre funcionalidades', () => {
     expect(lista.body).toHaveLength(1);
     expect(lista.body[0]).toMatchObject({ id, status: 'disponivel', ong: null });
 
+    await ongAprovada(app, 'Amigos do Bem');
     // Fluxo completo, e a segunda confirmação de coleta é recusada.
     await aceitar(id, 'Amigos do Bem');
     const primeira = await coletar(id);

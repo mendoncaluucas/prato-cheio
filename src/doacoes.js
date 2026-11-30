@@ -4,7 +4,7 @@
 // repositório só fala SQL. Erro de regra (ErroDeNegocio) vira resposta 400; qualquer
 // outro erro é falha do servidor e vira 500.
 import * as repo from './repositorio.js';
-import { STATUS } from './status.js';
+import { STATUS, STATUS_ONG } from './status.js';
 import { hoje } from './datas.js';
 import { montarRelatorioSemanal } from './relatorio.js';
 
@@ -123,9 +123,13 @@ export async function aceitar(id, ong) {
   if (doacao.validade < hoje()) {
     throw new ErroDeNegocio('doação vencida: a janela de retirada já passou');
   }
+  // H6a: só uma ONG aprovada aceita. Fica depois das checagens da doação para não mudar
+  // as mensagens que elas já davam.
+  const cadastrada = await exigirOngAprovada(nome);
 
   // Se não voltou linha, outra ONG aceitou entre a busca acima e a escrita.
-  return exigirAtualizada(await repo.aceitar(numero, nome), 'doação já foi aceita por outra ONG');
+  // Grava o nome como foi cadastrado, e não como foi digitado.
+  return exigirAtualizada(await repo.aceitar(numero, cadastrada.nome), 'doação já foi aceita por outra ONG');
 }
 
 // H6b — o relatório semanal de coletas; o cálculo está em src/relatorio.js.
@@ -177,4 +181,66 @@ export async function coletar(id) {
 
   // Mesmo raciocínio do aceite: se não voltou linha, outra confirmação chegou antes.
   return exigirAtualizada(await repo.coletar(numero), 'a coleta desta doação já foi confirmada');
+}
+
+// --- H6a: cadastro e aprovação de ONGs ------------------------------------------------
+
+// Limite do nome: o nome entra num índice do banco, que recusa texto muito grande.
+const TAMANHO_MAXIMO_NOME_ONG = 100;
+
+// Mesmo critério de idValido, com a mensagem que cabe a uma ONG.
+function idOngValido(id) {
+  if (!/^[1-9]\d*$/.test(String(id)) || Number(id) > ID_MAXIMO) {
+    throw new ErroDeNegocio('ONG não encontrada');
+  }
+  return Number(id);
+}
+
+// A ONG que vai aceitar precisa estar cadastrada e aprovada; devolve a linha cadastrada.
+async function exigirOngAprovada(nome) {
+  const ong = await repo.buscarOngPorNome(nome);
+  if (!ong) {
+    throw new ErroDeNegocio('ONG não cadastrada: peça o cadastro a quem administra a plataforma');
+  }
+  if (ong.status !== STATUS_ONG.APROVADA) {
+    throw new ErroDeNegocio('ONG aguardando aprovação: ela só pode aceitar doações depois de aprovada');
+  }
+  return ong;
+}
+
+// CA6a.1: o cadastro nasce pendente. CA6a.4 e CA6a.5: nome repetido ou sem nome utilizável, recusa.
+export async function cadastrarOng({ nome } = {}) {
+  const texto = textoPreenchido(nome);
+  if (!texto) {
+    throw new ErroDeNegocio('informe o nome da ONG');
+  }
+  if (texto.length > TAMANHO_MAXIMO_NOME_ONG) {
+    throw new ErroDeNegocio(`o nome da ONG deve ter no máximo ${TAMANHO_MAXIMO_NOME_ONG} caracteres`);
+  }
+  // Sem linha de volta, o índice único recusou: já existe uma ONG com esse nome.
+  const criada = await repo.inserirOng(texto);
+  if (!criada) {
+    throw new ErroDeNegocio('já existe uma ONG cadastrada com esse nome');
+  }
+  return criada;
+}
+
+// CA6a.8: a lista de ONGs com o status de cada uma.
+export async function listarOngs() {
+  return repo.listarOngs();
+}
+
+// CA6a.3, CA6a.6 e CA6a.7: aprova uma ONG pendente. Aprovar de novo ou aprovar uma ONG que
+// não existe é recusa. Quem administra não tem login nesta versão, então a aprovação é aberta.
+export async function aprovarOng(id) {
+  const numero = idOngValido(id);
+  const ong = await repo.buscarOngPorId(numero);
+  if (!ong) {
+    throw new ErroDeNegocio('ONG não encontrada');
+  }
+  if (ong.status === STATUS_ONG.APROVADA) {
+    throw new ErroDeNegocio('esta ONG já foi aprovada');
+  }
+  // Se não voltou linha, outra aprovação chegou entre a busca e a escrita.
+  return exigirAtualizada(await repo.aprovarOng(numero), 'esta ONG já foi aprovada');
 }

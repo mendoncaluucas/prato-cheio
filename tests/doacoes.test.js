@@ -4,6 +4,7 @@ import { criarApp } from '../src/app.js';
 import { migrar, limparBanco, encerrar, query, colunas } from '../src/db.js';
 import * as repo from '../src/repositorio.js';
 import { montarRelatorioSemanal } from '../src/doacoes.js';
+import { ongAprovada } from './ajudantes.js';
 
 const app = criarApp();
 
@@ -116,6 +117,7 @@ describe('aceitar uma doação', () => {
   it('marca a doação como aceita pela ONG', async () => {
     const criada = await publicar();
 
+    await ongAprovada(app, 'Amigos do Bem');
     const res = await aceitar(criada.body.id, 'Amigos do Bem');
 
     expect(res.status).toBe(200);
@@ -129,6 +131,7 @@ describe('aceitar uma doação', () => {
   // Então essa doação não aparece mais na lista
   it('remove a doação da lista de disponíveis depois de aceita', async () => {
     const criada = await publicar();
+    await ongAprovada(app, 'Amigos do Bem');
     await aceitar(criada.body.id, 'Amigos do Bem');
 
     const res = await request(app).get('/api/doacoes');
@@ -161,6 +164,7 @@ describe('aceitar uma doação', () => {
     const criada = await publicar();
     expect(criada.body.aceita_em).toBeNull();
 
+    await ongAprovada(app, 'Amigos do Bem');
     const res = await aceitar(criada.body.id, 'Amigos do Bem');
 
     expect(res.body.aceita_em).toBeTruthy();
@@ -321,6 +325,7 @@ describe('confirmar a coleta (ADR 0001)', () => {
   // Então a doação passa a coletada e a hora da coleta fica registrada
   it('marca a doação como coletada e registra a hora', async () => {
     const criada = await publicar();
+    await ongAprovada(app, 'Amigos do Bem');
     await aceitar(criada.body.id, 'Amigos do Bem');
 
     const res = await coletar(criada.body.id);
@@ -334,6 +339,7 @@ describe('confirmar a coleta (ADR 0001)', () => {
   // As três marcas que o experimento da hipótese mede ficam preenchidas
   it('guarda as três marcas temporais ao fim do ciclo', async () => {
     const criada = await publicar();
+    await ongAprovada(app, 'Amigos do Bem');
     await aceitar(criada.body.id, 'Amigos do Bem');
 
     const res = await coletar(criada.body.id);
@@ -356,6 +362,7 @@ describe('confirmar a coleta (ADR 0001)', () => {
 
   it('recusa confirmar duas vezes a mesma coleta', async () => {
     const criada = await publicar();
+    await ongAprovada(app, 'Amigos do Bem');
     await aceitar(criada.body.id, 'Amigos do Bem');
     const primeira = await coletar(criada.body.id);
 
@@ -378,6 +385,7 @@ describe('confirmar a coleta (ADR 0001)', () => {
     const a = await publicar();
     const b = await publicar({ ...doacaoValida, tipo: 'Pão' });
     await publicar({ ...doacaoValida, tipo: 'Frutas' });
+    await ongAprovada(app, 'Amigos do Bem');
     await aceitar(a.body.id, 'Amigos do Bem');
     await aceitar(b.body.id, 'Amigos do Bem');
     await coletar(a.body.id);
@@ -417,6 +425,7 @@ describe('retirar doação denunciada (H6c)', () => {
   // Então ela sai de "aguardando coleta" e a ONG não consegue mais confirmar a coleta
   it('retira uma doação aceita e impede a coleta', async () => {
     const criada = await publicar();
+    await ongAprovada(app, 'Amigos do Bem');
     await aceitar(criada.body.id, 'Amigos do Bem');
 
     await retirar(criada.body.id, 'fora da temperatura adequada');
@@ -451,6 +460,7 @@ describe('retirar doação denunciada (H6c)', () => {
   // Então a API recusa com 400, porque o alimento já foi entregue
   it('recusa retirar uma doação que já foi coletada', async () => {
     const criada = await publicar();
+    await ongAprovada(app, 'Amigos do Bem');
     await aceitar(criada.body.id, 'Amigos do Bem');
     await coletar(criada.body.id);
 
@@ -774,6 +784,7 @@ describe('diferenças do PostgreSQL (ADR 0003)', () => {
   it('deixa só uma ONG aceitar quando várias tentam ao mesmo tempo', async () => {
     const { body: doacao } = await publicar();
 
+    for (const ong of ['ONG A', 'ONG B', 'ONG C', 'ONG D']) await ongAprovada(app, ong);
     const respostas = await Promise.all(
       ['ONG A', 'ONG B', 'ONG C', 'ONG D'].map((ong) => aceitar(doacao.id, ong))
     );
@@ -813,6 +824,7 @@ describe('robustez do servidor', () => {
   it('grava as marcas de hora no mesmo formato de criada_em', async () => {
     await migrar(); await limparBanco();
     const criada = await publicar();
+    await ongAprovada(app, 'Amigos do Bem');
     const res = await aceitar(criada.body.id, 'Amigos do Bem');
     const formato = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
