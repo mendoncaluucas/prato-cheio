@@ -165,6 +165,59 @@ Decisões de comportamento:
   nem outra notificação: o doador só é avisado se abrir a página. Doações publicadas
   antes da H4b não têm doador e não aparecem em nenhuma lista.
 
+### H6a — aprovar o cadastro de uma ONG
+
+> Como **quem administra a plataforma**, quero aprovar o cadastro de uma ONG antes de ela
+> poder aceitar doações, para que só organização verificada retire alimento.
+
+É a resposta ao conflito "crescer × qualidade" da análise: qualquer ONG pode pedir
+cadastro, mas só a aprovada retira alimento.
+
+Rotas: `POST /api/ongs` (cadastra), `GET /api/ongs` (lista) e `POST /api/ongs/:id/aprovar`.
+Na interface, a seção *ONGs* para cadastrar e a lista *ONGs cadastradas*, com o botão
+*Aprovar* nas pendentes. O aceite (`POST /api/doacoes/:id/aceitar`) continua recebendo o nome
+da ONG, e agora confere se ela existe e está aprovada.
+
+| Critério | Dado / Quando / Então |
+|---|---|
+| CA6a.1 | **Dado** um nome de ONG que ainda não existe, **quando** quem administra a cadastra, **então** ela é criada com status `pendente` e sem data de aprovação |
+| CA6a.2 | **Dado** uma ONG cadastrada e ainda pendente, **quando** ela tenta aceitar uma doação disponível, **então** a API recusa com 400 ("ONG aguardando aprovação") e a doação continua disponível |
+| CA6a.3 | **Dado** uma ONG aprovada, **quando** ela aceita uma doação disponível, **então** a doação passa a `aceita`, em nome dela |
+| CA6a.4 | **Dado** uma ONG já cadastrada, **quando** se cadastra outra com o mesmo nome (mesmo com outra caixa ou espaços nas pontas), **então** a API recusa com 400 e a lista continua com uma só |
+| CA6a.5 | **Dado** um cadastro sem nome, com nome vazio, só de espaços, que não seja texto, com caractere nulo ou com mais de 100 caracteres, **quando** ele é enviado, **então** a API recusa com 400 e nada é criado |
+| CA6a.6 | **Dado** uma ONG que já foi aprovada, **quando** ela é aprovada de novo, **então** a API recusa com 400 e a data da primeira aprovação não muda |
+| CA6a.7 | **Dado** uma ONG que não existe, **quando** se tenta aprová-la ou aceitar uma doação em nome dela, **então** a API recusa com 400 ("ONG não encontrada" ao aprovar, "ONG não cadastrada" ao aceitar) |
+| CA6a.8 | **Dado** ONGs pendentes e aprovadas, **quando** se consulta a lista de ONGs, **então** todas aparecem com o status, na ordem do cadastro |
+
+Rastreabilidade (`tests/ongs.test.js`, salvo onde indicado):
+
+| Teste | Critérios que verifica |
+|---|---|
+| `cadastra a ONG como pendente` | CA6a.1 |
+| `recusa o aceite de uma ONG que ainda aguarda aprovação` | CA6a.2 |
+| `deixa uma ONG aprovada aceitar a doação` | CA6a.3 |
+| `recusa cadastrar um nome %s ao de uma ONG já cadastrada` (3 variações) | CA6a.4 |
+| `recusa cadastrar %s` (6 variações) e `aceita um nome com exatamente 100 caracteres` | CA6a.5 |
+| `recusa aprovar duas vezes e mantém a data da primeira aprovação` | CA6a.6 |
+| `recusa aprovar uma ONG que não existe`, `recusa aprovar o id inválido %s como ONG não encontrada` e `recusa o aceite de uma ONG que não está cadastrada` | CA6a.7 |
+| `lista as ONGs com o status de cada uma` e `devolve lista vazia quando não há ONG cadastrada` | CA6a.8 |
+| `tests/interface.test.js`: `cadastrar ONG, ver a recusa do aceite enquanto pendente, aprovar e então aceitar` e dois testes de erro | CA6a.1 a CA6a.3 e CA6a.5 e CA6a.7 pela página |
+
+Decisões de comportamento:
+- **O aceite continua pelo nome.** A busca da ONG ignora caixa e espaços nas pontas, e a
+  doação guarda o nome como foi cadastrado, não como foi digitado.
+- **A checagem da ONG vem por último.** Fica depois das verificações da doação, então as
+  mensagens de doação inexistente, já aceita, retirada e vencida não mudaram.
+- **Nome único no banco.** Um índice único sobre `lower(nome)` na tabela `ongs` garante isso
+  mesmo com dois cadastros ao mesmo tempo. O limite de 100 caracteres existe porque o nome
+  entra nesse índice.
+- **Aprovar não tem volta.** Não há rejeitar nem revogar: ficou fora do que a história pede.
+- **Limitação:** não existe login nesta versão, então a aprovação é aberta, como a retirada
+  (H6c) já é. Qualquer pessoa que abra a página consegue aprovar uma ONG. O papel de quem
+  administra só passa a valer quando houver identificação.
+- **Limitação:** na tela, a ONG que aceita é digitada num campo (começa como "Minha ONG").
+  Sem login, nada prova que quem digita o nome é mesmo aquela ONG.
+
 ## Decisões de projeto
 
 Cada decisão abaixo responde a algo que a Unidade de Análise já havia levantado — uma
