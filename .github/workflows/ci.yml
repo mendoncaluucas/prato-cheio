@@ -49,6 +49,11 @@ jobs:
         env:
           DATABASE_URL_TESTE: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
 
+      - name: Medir a cobertura dos testes
+        run: npm run test:cobertura
+        env:
+          DATABASE_URL_TESTE: postgres://pratocheio:pratocheio@localhost:5432/pratocheio
+
       - name: Verificar se a aplicação sobe
         run: |
           npm start &

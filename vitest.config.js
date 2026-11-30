@@ -23,6 +23,14 @@ export default {
     env: { DATABASE_URL: urlTeste },
     // Um arquivo de teste por vez: todos dividem o mesmo banco, e um limparBanco()
     // apagaria os dados do outro.
-    fileParallelism: false
+    fileParallelism: false,
+    // Cobertura só quando pedida (npm run test:cobertura). Sem limiar mínimo: o relatório
+    // serve para enxergar o que os testes não exercitam, não para reprovar o build.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      reporter: ['text', 'html'],
+      reportsDirectory: 'coverage'
+    }
   }
 };
