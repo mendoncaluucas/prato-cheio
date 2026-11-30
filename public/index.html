@@ -24,6 +24,8 @@
     th, td { border: 1px solid #ddd; padding: .4rem .5rem; text-align: right; white-space: nowrap; }
     th:first-child, td:first-child { text-align: left; }
     th { background: #f4f4f4; font-weight: 600; }
+    .destaque { margin: .8rem 0; padding: .6rem; border-radius: .5rem; font-weight: 600; background: #fff4e0; border: 1px solid #f0c987; color: #7a4b00; }
+    .destaque[hidden], .aviso-minhas[hidden] { display: none; }
     button.secundario { margin-top: .4rem; background: none; border: 1px solid #c8a3a3; color: #8a1c1c; font-size: .85rem; padding: .4rem; }
   </style>
 </head>
@@ -32,6 +34,9 @@
 
   <fieldset>
     <legend>Publicar doação</legend>
+    <label for="doador">Seu nome (opcional)</label>
+    <input id="doador" placeholder="Ex.: Padaria Central" maxlength="100">
+    <p class="nota">Com o nome, você acompanha a doação em "Minhas doações".</p>
     <label for="tipo">Tipo de alimento</label>
     <input id="tipo" placeholder="Ex.: sopa, pão, frutas">
     <label for="quantidade">Quantidade</label>
@@ -41,6 +46,15 @@
     <button id="publicar">Publicar</button>
     <p id="aviso" class="aviso" role="status" hidden></p>
   </fieldset>
+
+  <h2>Minhas doações</h2>
+  <p class="nota">Digite o nome que usou ao publicar. Não há login: quem souber o nome vê a lista.</p>
+  <label for="nome-doador">Seu nome</label>
+  <input id="nome-doador" placeholder="Ex.: Padaria Central" maxlength="100">
+  <button id="consultar">Consultar</button>
+  <p id="minhas-erro" class="aviso erro aviso-minhas" role="alert" hidden></p>
+  <p id="minhas-destaque" class="destaque" role="status" hidden></p>
+  <ul id="minhas"></ul>
 
   <h2>Doações disponíveis</h2>
   <ul id="lista"></ul>
@@ -72,7 +86,61 @@
       carregarDisponiveis();
       carregarAguardando();
       carregarVencidas();
+      carregarMinhas();
       carregarRelatorio();
+    }
+
+    // H4b — as doações de quem se identificou pelo nome. Só roda com o campo preenchido;
+    // o nome fica no navegador (localStorage) para o doador não digitar de novo, e a
+    // página funciona igual se o armazenamento não estiver disponível.
+    async function carregarMinhas(clicou = false) {
+      const campo = document.getElementById('nome-doador');
+      const erro = document.getElementById('minhas-erro');
+      const destaque = document.getElementById('minhas-destaque');
+      const lista = document.getElementById('minhas');
+      if (campo.value === '') {
+        // Nas recargas automáticas não há o que consultar; no clique, falta o nome.
+        if (clicou === true) {
+          erro.textContent = 'informe o nome do doador';
+          erro.hidden = false;
+        }
+        return;
+      }
+
+      const res = await fetch(`/api/doadores/${encodeURIComponent(campo.value)}/doacoes`);
+      const corpo = await res.json();
+      if (!res.ok) {
+        erro.textContent = corpo.erro;
+        erro.hidden = false;
+        destaque.hidden = true;
+        lista.innerHTML = '';
+        return;
+      }
+      erro.hidden = true;
+      try { localStorage.setItem('doador', campo.value.trim()); } catch (e) { /* opcional */ }
+
+      // O aviso da H4b: quantas das suas doações venceram sem ninguém aceitar.
+      const vencidas = corpo.filter((d) => d.vencida_sem_aceite).length;
+      destaque.hidden = vencidas === 0;
+      destaque.textContent = vencidas === 1
+        ? 'Atenção: 1 doação sua venceu sem ser aceita.'
+        : `Atenção: ${vencidas} doações suas venceram sem ser aceitas.`;
+
+      lista.innerHTML = corpo.length ? '' : '<li>Nenhuma doação encontrada para esse nome.</li>';
+      for (const d of corpo) {
+        const li = document.createElement('li');
+        li.textContent = `${d.tipo} — ${d.quantidade} · ${situacao(d)}`;
+        lista.appendChild(li);
+      }
+    }
+
+    // Texto do status para o doador; "vencida" não é status, vem da data (H4a).
+    function situacao(d) {
+      if (d.vencida_sem_aceite) return `Disponível, mas venceu sem aceite em ${dataBR(d.validade)}`;
+      if (d.status === 'aceita') return `Aceita por ${d.ong}, aguardando coleta`;
+      if (d.status === 'coletada') return `Coletada por ${d.ong}`;
+      if (d.status === 'retirada') return `Retirada da lista: ${d.motivo_retirada}`;
+      return `Disponível até ${dataBR(d.validade)}`;
     }
 
     // H6b — uma linha por semana; "—" quando não há base para calcular.
@@ -223,15 +291,19 @@
       const [tipo, quantidade, validade] = campos;
 
       // Campos obrigatórios (CA1.2) ou validade vencida (CA1.3) voltam como erro no aviso.
-      const publicada = await enviar(
-        '/api/doacoes',
-        { tipo: tipo.value, quantidade: quantidade.value, validade: validade.value },
-        () => 'Doação publicada.'
-      );
+      const dados = { tipo: tipo.value, quantidade: quantidade.value, validade: validade.value };
+      const doador = document.getElementById('doador').value;
+      if (doador.trim() !== '') dados.doador = doador; // H4b: o nome é opcional
+      const publicada = await enviar('/api/doacoes', dados, () => 'Doação publicada.');
       if (publicada) {
         for (const campo of campos) campo.value = '';
       }
     };
+
+    document.getElementById('consultar').onclick = () => carregarMinhas(true);
+
+    // Lembra o nome da última consulta, se o navegador deixar.
+    try { document.getElementById('nome-doador').value = localStorage.getItem('doador') ?? ''; } catch (e) { /* opcional */ }
 
     carregar();
   </script>
