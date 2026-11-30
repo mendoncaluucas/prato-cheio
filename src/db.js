@@ -82,6 +82,11 @@ export async function migrar() {
     }
   }
 
+  // H4b — identificação mínima do doador, sem login: só o nome, opcional.
+  if (!existentes.includes('doador')) {
+    await query('ALTER TABLE doacoes ADD COLUMN doador TEXT');
+  }
+
   // A validade era TEXT na primeira versão do schema; agora é DATE (ADR 0003). As datas já
   // gravadas foram validadas como AAAA-MM-DD pela API, então a conversão não perde nada.
   const { rows } = await query(
