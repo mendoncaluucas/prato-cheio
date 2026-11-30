@@ -34,7 +34,7 @@ O `.github/workflows/ci.yml` roda em todo push na `main` e em todo PR. Num runne
 
 Boa parte da nossa suíte já é de integração. `tests/doacoes.test.js` usa o `supertest` contra o app Express e passa por rota, regra e banco. `tests/interface.test.js` sobe o servidor e clica nos botões da página com jsdom.
 
-Um detalhe do estado atual da `main`: localmente o `npm test` usa SQLite em memória, e só o CI roda a suíte no PostgreSQL. O comentário no `vitest.config.js` explica o motivo de um ajuste. No PostgreSQL compartilhado, um arquivo de teste podia apagar os dados do outro, e o commit `ed7323c` passou a rodar um arquivo por vez (`fileParallelism: false`). Entre as execuções do PR #27, uma falhou e as seguintes passaram depois desse ajuste. [revisar: Victor] Conferir no log da execução se a falha foi mesmo essa. Pelo commit é a causa mais provável, mas ninguém abriu o log.
+Desde a migração, local e CI usam o mesmo banco: o `npm test` só roda contra um PostgreSQL descartável, apontado por `DATABASE_URL_TESTE`. O comentário no `vitest.config.js` explica o motivo de um ajuste. No PostgreSQL compartilhado, um arquivo de teste podia apagar os dados do outro, e o commit `ed7323c` passou a rodar um arquivo por vez (`fileParallelism: false`). Entre as execuções do PR #27, uma falhou e as seguintes passaram depois desse ajuste. [revisar: Victor] Conferir no log da execução se a falha foi mesmo essa. Pelo commit é a causa mais provável, mas ninguém abriu o log.
 
 ### O fluxo combinado e os desvios
 

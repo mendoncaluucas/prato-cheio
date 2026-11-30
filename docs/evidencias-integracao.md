@@ -6,7 +6,7 @@ funcionalidades pela API (supertest contra o app real) e pelo PostgreSQL. Os tes
 de aceite continuam em `tests/doacoes.test.js`.
 
 Tudo o que aparece abaixo foi executado em 26/11/2026 num PostgreSQL 18 descartável
-(`postgres:18-alpine`, em contêiner local), com `DATABASE_URL` apontando para ele. As respostas
+(`postgres:18-alpine`, em contêiner local), com `DATABASE_URL_TESTE` apontando para ele. As respostas
 foram capturadas chamando a API com as mesmas requisições dos testes; os campos de cada
 doação foram resumidos a `id`, `tipo`, `status`, `ong` e `motivo_retirada`, e as validades
 (hoje + 7 dias) foram omitidas das tabelas.
@@ -14,20 +14,20 @@ doação foram resumidos a `id`, `tipo`, `status`, `ong` e `motivo_retirada`, e 
 ## Como reproduzir
 
 ```bash
-export DATABASE_URL=postgres://pratocheio:pratocheio@localhost:5432/pratocheio  # banco descartável
+export DATABASE_URL_TESTE=postgres://pratocheio:pratocheio@localhost:5432/pratocheio  # banco descartável
 npx vitest run tests/integracao.test.js   # só os cenários de integração
-npm test                                  # suíte inteira (86 testes)
+npm test                                  # suíte inteira (92 testes)
 npm run test:cobertura                    # suíte inteira com cobertura
 ```
 
-Os testes apagam os dados do banco. Nunca aponte `DATABASE_URL` para o banco do grupo.
+Os testes apagam os dados do banco. Nunca aponte `DATABASE_URL_TESTE` para o banco do grupo.
 
 ## Resultado da execução
 
 | Execução | Resultado |
 |---|---|
 | `npx vitest run tests/integracao.test.js`, três vezes seguidas | 7 passaram em cada uma |
-| `npm test` (79 testes anteriores + 7 novos) | 3 arquivos, 86 testes passaram |
+| `npm test` (79 testes anteriores + 7 novos + 6 da migração) | 4 arquivos, 92 testes passaram |
 
 Verificação de que os testes pegam falhas: removido o `AND status = ?` do `UPDATE` de
 `aceitar()` em `src/repositorio.js`, o teste da corrida sem HTTP falhou nas três execuções
@@ -157,14 +157,14 @@ coletada`), com o relatório mantendo 1 coletada.
 ## Cobertura
 
 Comando: `npm run test:cobertura` (vitest 2.1.9 com `@vitest/coverage-v8`), com o PostgreSQL
-descartável e os 86 testes. O relatório em HTML vai para `coverage/`, que o git ignora.
+descartável e os 92 testes. O relatório em HTML vai para `coverage/`, que o git ignora.
 
 ```
 File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
-All files       |   95.52 |    91.66 |   95.12 |   95.52 |
+All files       |   96.42 |    95.03 |    97.5 |   96.42 |
  app.js         |   93.22 |       75 |     100 |   93.22 | 24-26,54
  datas.js       |     100 |      100 |     100 |     100 |
- db.js          |      90 |    66.66 |    87.5 |      90 | 23-29,57,60-62
+ db.js          |   94.31 |    93.33 |     100 |   94.31 | 8-12
  doacoes.js     |     100 |      100 |     100 |     100 |
  relatorio.js   |     100 |      100 |     100 |     100 |
  repositorio.js |     100 |      100 |     100 |     100 |
@@ -176,7 +176,7 @@ Lacunas, sem correção nesta entrega:
 
 - `server.js` (0%): é a inicialização do servidor. O CI cobre isso de outro jeito, subindo a aplicação e chamando `/api/saude`.
 - `app.js` linhas 24-26 e 54: os dois caminhos que devolvem 500 (erro inesperado na rota e no tratador final). Nenhum teste força uma falha interna.
-- `db.js` linhas 23-29, 57 e 60-62: o ramo do SQLite (abertura do banco e execução das consultas dentro de `query()`). Com `DATABASE_URL` definida esse ramo não roda; sem ela, o ramo do PostgreSQL ficaria sem cobertura. Os números mudam conforme o banco usado.
+- `db.js` linhas 8-12: o erro de `DATABASE_URL` ausente, que só dispara ao carregar o módulo sem a variável. O `tests/banco.test.js` cobre a mesma proteção no vitest, mas o módulo em si não é carregado sem a URL.
 
 ## CI
 
