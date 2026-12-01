@@ -5,3 +5,9 @@ export const STATUS = Object.freeze({
   COLETADA: 'coletada',
   RETIRADA: 'retirada'
 });
+
+// H6a — situações possíveis do cadastro de uma ONG, gravadas na coluna `status` de `ongs`.
+export const STATUS_ONG = Object.freeze({
+  PENDENTE: 'pendente',
+  APROVADA: 'aprovada'
+});

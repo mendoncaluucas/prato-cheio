@@ -44,6 +44,11 @@ export function criarApp() {
   app.post('/api/doacoes/:id/retirar', responder((req) => doacoes.retirar(req.params.id, req.body?.motivo)));
   app.post('/api/doacoes/:id/coletar', responder((req) => doacoes.coletar(req.params.id)));
 
+  // H6a — cadastro e aprovação de ONGs. A aprovação é aberta: não há login nesta versão.
+  app.get('/api/ongs', responder(() => doacoes.listarOngs()));
+  app.post('/api/ongs', responder((req) => doacoes.cadastrarOng(req.body ?? {}), 201));
+  app.post('/api/ongs/:id/aprovar', responder((req) => doacoes.aprovarOng(req.params.id)));
+
   // Erros que não passam pelas rotas acima. Sem este tratamento, o Express devolveria
   // uma página HTML com o stack trace — inclusive para um JSON malformado no corpo.
   app.use((erro, req, res, next) => {

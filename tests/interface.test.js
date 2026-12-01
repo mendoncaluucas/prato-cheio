@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { criarApp } from '../src/app.js';
 import { migrar, limparBanco, encerrar } from '../src/db.js';
+import { ongAprovada } from './ajudantes.js';
 
 let servidor;
 let base;
@@ -72,6 +73,7 @@ afterAll(async () => {
 
 describe('interface: ações que enviam ao servidor', () => {
   it('aceitar mostra o aviso de sucesso e tira a doação da lista', async () => {
+    await ongAprovada(base, 'Minha ONG');
     await publicarPelaApi('Sopa');
     const doc = await abrirPagina();
 
@@ -83,6 +85,7 @@ describe('interface: ações que enviam ao servidor', () => {
   });
 
   it('aceitar uma doação que outra ONG já aceitou mostra o erro da API', async () => {
+    await ongAprovada(base, 'Outra ONG');
     await publicarPelaApi();
     const doc = await abrirPagina();
     const id = (await (await fetch(`${base}/api/doacoes`)).json())[0].id;
@@ -99,6 +102,7 @@ describe('interface: ações que enviam ao servidor', () => {
   });
 
   it('confirmar coleta mostra o aviso de sucesso', async () => {
+    await ongAprovada(base, 'Minha ONG');
     await publicarPelaApi('Pão');
     const doc = await abrirPagina();
     botao(doc, 'Aceitar').click();
@@ -138,6 +142,53 @@ describe('interface: ações que enviam ao servidor', () => {
     await new Promise((r) => setTimeout(r, 200));
 
     expect(doc.getElementById('aviso').hidden).toBe(true);
+  });
+
+  // H6a: cadastrar, recusar o aceite enquanto pendente, aprovar e aceitar, tudo pela página.
+  it('cadastrar ONG, ver a recusa do aceite enquanto pendente, aprovar e então aceitar', async () => {
+    await publicarPelaApi('Sopa');
+    const doc = await abrirPagina();
+
+    doc.getElementById('nomeOng').value = 'Minha ONG';
+    doc.getElementById('cadastrarOng').click();
+    await esperar(() => doc.getElementById('aviso').textContent.includes('ONG cadastrada: Minha ONG'));
+    expect(doc.getElementById('nomeOng').value).toBe('');
+    await esperar(() => doc.getElementById('ongs').textContent.includes('aguardando aprovação'));
+
+    botao(doc, 'Aceitar').click();
+    await esperar(() => doc.getElementById('aviso').className.includes('erro'));
+    expect(doc.getElementById('aviso').textContent).toMatch(/aguardando aprovação/);
+
+    await esperar(() => botao(doc, 'Aprovar'));
+    botao(doc, 'Aprovar').click();
+    await esperar(() => doc.getElementById('aviso').textContent.includes('ONG aprovada: Minha ONG'));
+    await esperar(() => doc.getElementById('ongs').textContent.includes('Minha ONG — aprovada'));
+    expect(botao(doc, 'Aprovar')).toBeUndefined();
+
+    await esperar(() => botao(doc, 'Aceitar') && !botao(doc, 'Aceitar').disabled);
+    botao(doc, 'Aceitar').click();
+    await esperar(() => doc.getElementById('aviso').textContent.includes('Doação aceita: Sopa'));
+  });
+
+  it('aceitar em nome de uma ONG que não está cadastrada mostra o erro da API', async () => {
+    await publicarPelaApi();
+    const doc = await abrirPagina();
+    doc.getElementById('ongAceita').value = 'ONG Fantasma';
+
+    botao(doc, 'Aceitar').click();
+
+    await esperar(() => doc.getElementById('aviso').className.includes('erro'));
+    expect(doc.getElementById('aviso').textContent).toMatch(/não cadastrada/);
+  });
+
+  it('cadastrar ONG sem nome mostra o erro da API', async () => {
+    await publicarPelaApi();
+    const doc = await abrirPagina();
+
+    doc.getElementById('cadastrarOng').click();
+
+    await esperar(() => doc.getElementById('aviso').className.includes('erro'));
+    expect(doc.getElementById('aviso').textContent).toMatch(/nome da ONG/);
   });
 
   it('publicar com campos vazios mostra o erro e publicar certo limpa os campos', async () => {

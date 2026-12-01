@@ -42,6 +42,19 @@
     <p id="aviso" class="aviso" role="status" hidden></p>
   </fieldset>
 
+  <fieldset>
+    <legend>ONGs</legend>
+    <label for="nomeOng">Cadastrar ONG</label>
+    <input id="nomeOng" placeholder="Nome da ONG">
+    <button id="cadastrarOng">Cadastrar ONG</button>
+    <label for="ongAceita">Aceitar doações como</label>
+    <input id="ongAceita" value="Minha ONG">
+    <p class="nota">A ONG só aceita doações depois de aprovada por quem administra a plataforma.</p>
+  </fieldset>
+
+  <h2>ONGs cadastradas</h2>
+  <ul id="ongs"></ul>
+
   <h2>Doações disponíveis</h2>
   <ul id="lista"></ul>
 
@@ -73,6 +86,32 @@
       carregarAguardando();
       carregarVencidas();
       carregarRelatorio();
+      carregarOngs();
+    }
+
+    // H6a — lista as ONGs; as pendentes ganham o botão para quem administra aprovar.
+    async function carregarOngs() {
+      const res = await fetch('/api/ongs');
+      const ongs = await res.json();
+      const lista = document.getElementById('ongs');
+      lista.innerHTML = ongs.length
+        ? ''
+        : '<li>Nenhuma ONG cadastrada.</li>';
+      for (const o of ongs) {
+        const li = document.createElement('li');
+        const aprovada = o.status === 'aprovada';
+        li.textContent = `${o.nome} — ${aprovada ? 'aprovada' : 'aguardando aprovação'} `;
+        if (!aprovada) {
+          const botao = document.createElement('button');
+          botao.textContent = 'Aprovar';
+          botao.onclick = () => {
+            botao.disabled = true;
+            enviar(`/api/ongs/${o.id}/aprovar`, undefined, (corpo) => `ONG aprovada: ${corpo.nome}.`);
+          };
+          li.appendChild(botao);
+        }
+        lista.appendChild(li);
+      }
     }
 
     // H6b — uma linha por semana; "—" quando não há base para calcular.
@@ -160,7 +199,8 @@
         botao.onclick = () => {
           botao.disabled = true;
           // Recusa esperada quando outra ONG aceitou antes (CA3.2): o erro da API vai para o aviso.
-          enviar(`/api/doacoes/${d.id}/aceitar`, { ong: 'Minha ONG' }, (corpo) => `Doação aceita: ${corpo.tipo}.`);
+          // Também volta como recusa se a ONG não estiver cadastrada ou aprovada (H6a).
+          enviar(`/api/doacoes/${d.id}/aceitar`, { ong: document.getElementById('ongAceita').value }, (corpo) => `Doação aceita: ${corpo.tipo}.`);
         };
         li.appendChild(botao);
         li.appendChild(botaoRetirar(d));
@@ -231,6 +271,12 @@
       if (publicada) {
         for (const campo of campos) campo.value = '';
       }
+    };
+
+    document.getElementById('cadastrarOng').onclick = async () => {
+      const campo = document.getElementById('nomeOng');
+      const cadastrada = await enviar('/api/ongs', { nome: campo.value }, (corpo) => `ONG cadastrada: ${corpo.nome}. Aguarda aprovação.`);
+      if (cadastrada) campo.value = '';
     };
 
     carregar();

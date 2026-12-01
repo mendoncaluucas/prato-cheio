@@ -91,11 +91,25 @@ export async function migrar() {
   if (rows[0].data_type !== 'date') {
     await query('ALTER TABLE doacoes ALTER COLUMN validade TYPE DATE USING validade::date');
   }
+
+  // H6a — cadastro de ONGs. O nome é único sem diferenciar caixa: o índice é o que garante
+  // isso mesmo com dois cadastros simultâneos.
+  await query(`
+    CREATE TABLE IF NOT EXISTS ongs (
+      id          SERIAL PRIMARY KEY,
+      nome        TEXT NOT NULL,
+      status      TEXT NOT NULL DEFAULT 'pendente',
+      criada_em   TEXT NOT NULL,
+      aprovada_em TEXT
+    )
+  `);
+  await query('CREATE UNIQUE INDEX IF NOT EXISTS ongs_nome_unico ON ongs (lower(nome))');
 }
 
 /** Apaga todos os dados. Usado pelos testes. */
 export async function limparBanco() {
   await query('DELETE FROM doacoes');
+  await query('DELETE FROM ongs');
 }
 
 export async function encerrar() {

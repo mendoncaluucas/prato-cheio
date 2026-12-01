@@ -4,7 +4,7 @@
 // Marcador de parâmetro é `?` (SQL parametrizado evita injeção):
 //   const { rows } = await query('SELECT * FROM doacoes WHERE id = ?', [id]);
 import { query } from './db.js';
-import { STATUS } from './status.js';
+import { STATUS, STATUS_ONG } from './status.js';
 
 // Hora atual em UTC, no formato 'AAAA-MM-DD HH:MM:SS' usado em todas as marcas de hora.
 // Gerada aqui, e não com datetime('now'), para o SQL deste arquivo valer igual no
@@ -117,6 +117,52 @@ export async function coletar(id) {
       WHERE id = ? AND status = ?
      RETURNING *`,
     [STATUS.COLETADA, agora(), id, STATUS.ACEITA]
+  );
+  return rows[0];
+}
+
+// --- H6a: cadastro e aprovação de ONGs ------------------------------------------------
+
+// Cadastra a ONG como pendente. Devolve a linha criada, ou undefined se já existe uma ONG
+// com esse nome (sem diferenciar caixa): o ON CONFLICT deixa o índice único decidir, sem
+// uma leitura antes que dois cadastros simultâneos poderiam furar.
+export async function inserirOng(nome) {
+  const { rows } = await query(
+    `INSERT INTO ongs (nome, status, criada_em)
+     VALUES (?, ?, ?)
+     ON CONFLICT DO NOTHING
+     RETURNING *`,
+    [nome, STATUS_ONG.PENDENTE, agora()]
+  );
+  return rows[0];
+}
+
+// Todas as ONGs, da mais antiga para a mais recente, com o status de cada uma.
+export async function listarOngs() {
+  const { rows } = await query(`SELECT * FROM ongs ORDER BY id`);
+  return rows;
+}
+
+export async function buscarOngPorId(id) {
+  const { rows } = await query(`SELECT * FROM ongs WHERE id = ?`, [id]);
+  return rows[0];
+}
+
+// Busca pelo nome, sem diferenciar caixa. Devolve undefined se não existir.
+export async function buscarOngPorNome(nome) {
+  const { rows } = await query(`SELECT * FROM ongs WHERE lower(nome) = lower(?)`, [nome]);
+  return rows[0];
+}
+
+// Aprova a ONG e devolve a linha atualizada. A condição de status fica no próprio UPDATE,
+// como no aceite: uma segunda aprovação não encontra linha e não regrava a data da primeira.
+export async function aprovarOng(id) {
+  const { rows } = await query(
+    `UPDATE ongs
+        SET status = ?, aprovada_em = ?
+      WHERE id = ? AND status = ?
+     RETURNING *`,
+    [STATUS_ONG.APROVADA, agora(), id, STATUS_ONG.PENDENTE]
   );
   return rows[0];
 }
