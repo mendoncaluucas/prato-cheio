@@ -219,6 +219,16 @@ da marca `vencida_sem_aceite` da H4b, cada uma desfeita em seguida:
 A segunda inversão derruba mais testes porque quase todo teste de aceite e de coleta passa
 pela RN2. Os 2 testes da H4a que seguem verdes na primeira inversão continuam os mesmos.
 
+## Limitações do produto
+
+- **Sem login.** Quem sabe o nome do doador vê a lista dele, e aprovar ONG e retirar doação estão abertos. Autenticação nunca entrou no recorte.
+- **Aviso só na tela.** O doador só vê que a doação venceu se abrir a página. E-mail ou push pediria cadastro de contato e um serviço de envio.
+- **Quantidade é texto livre.** Por isso o relatório conta doações e não refeições ou quilos.
+- **Interface sem tratamento de queda de rede.** Se a conexão cair no meio de uma ação, a página não avisa. Não testamos em celular.
+- **Demo no plano gratuito do Render.** O servidor dorme quando fica parado, e a primeira requisição leva cerca de um minuto.
+
 ## Uso de IA
 
-Nesta branch, a IA rodou o ambiente de validação (PostgreSQL em Docker, testes, cobertura, servidor e chamadas à API), escreveu o cenário 4 em `tests/integracao.test.js` e a primeira versão deste documento, de `docs/evidencias-integracao.md` e das correções de texto listadas na conferência. As mutações foram feitas de forma temporária e desfeitas. O grupo precisa conferir as classificações, principalmente as parciais, e decidir sobre os itens marcados como não corrigidos.
+A IA foi usada como apoio nesta unidade para rodar o ambiente de validação (PostgreSQL em Docker, testes, cobertura e chamadas à API), escrever o cenário 4 em `tests/integracao.test.js` e redigir a primeira versão deste documento, das evidências e das correções de texto. As mutações das inversões de regra foram temporárias e desfeitas.
+
+O que o grupo conferiu e corrigiu: a pesquisa de integração, escrita com ajuda da IA, dizia que o `npm test` ainda rodava em SQLite localmente. Percebemos ao comparar com o `src/db.js`, que já era só PostgreSQL, e o texto foi corrigido (`c867168`). Ela também afirmou uma coisa sobre a revisão de um PR que o histórico do GitHub não sustentava, e essa frase foi removida. As classificações de "parcial" e os itens não corrigidos ainda dependem da leitura de outro integrante.
