@@ -39,6 +39,7 @@ export function criarApp() {
   app.post('/api/doacoes', responder((req) => doacoes.criarDoacao(req.body ?? {}), 201));
   app.get('/api/doacoes/aceitas', responder(() => doacoes.listarAguardandoColeta()));
   app.get('/api/doacoes/vencidas', responder(() => doacoes.listarVencidasSemAceite()));
+  app.get('/api/doadores/:nome/doacoes', responder((req) => doacoes.listarDoacoesDoDoador(req.params.nome)));
   app.get('/api/relatorios/semanal', responder(() => doacoes.relatorioSemanal()));
   app.post('/api/doacoes/:id/aceitar', responder((req) => doacoes.aceitar(req.params.id, req.body?.ong)));
   app.post('/api/doacoes/:id/retirar', responder((req) => doacoes.retirar(req.params.id, req.body?.motivo)));

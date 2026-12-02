@@ -65,11 +65,37 @@ function exigirAtualizada(linha, mensagem) {
   return linha;
 }
 
+// H4b — o nome do doador é uma identificação mínima, sem login. Acima de 100 caracteres
+// ele é recusado.
+const DOADOR_TAMANHO_MAXIMO = 100;
+
+// Doador opcional na publicação: ausente, nulo ou só espaços valem como não informado.
+// Qualquer outro valor que não seja um nome válido é recusado, em vez de ser descartado
+// em silêncio.
+function doadorOpcional(doador) {
+  if (doador === undefined || doador === null) return undefined;
+  if (typeof doador === 'string' && doador.trim() === '') return undefined;
+  return nomeDoDoador(doador, 'doador');
+}
+
+// Nome de doador válido, sem espaços nas pontas; recusa o que não for texto, tiver
+// caractere nulo ou passar do tamanho máximo. `campo` só muda a mensagem de erro.
+function nomeDoDoador(valor, campo) {
+  const nome = textoPreenchido(valor);
+  if (!nome || nome.length > DOADOR_TAMANHO_MAXIMO) {
+    throw new ErroDeNegocio(
+      `${campo} deve ser um nome com até ${DOADOR_TAMANHO_MAXIMO} caracteres`
+    );
+  }
+  return nome;
+}
+
 // H1 — o doador publica uma doação.
 // CA1.1: tipo, quantidade e validade preenchidos criam a doação (RN1).
 // CA1.2: faltando qualquer um dos três, recusa (RN1).
 // CA1.3: validade já vencida na publicação, recusa (RNI1).
-export async function criarDoacao({ tipo, quantidade, validade } = {}) {
+// H4b: o doador é opcional, e doação sem ele só não aparece em "minhas doações" (CA4b.8).
+export async function criarDoacao({ tipo, quantidade, validade, doador } = {}) {
   const t = textoPreenchido(tipo);
   const q = textoPreenchido(quantidade);
   if (!t || !q || validade === undefined || validade === null || validade === '') {
@@ -82,7 +108,7 @@ export async function criarDoacao({ tipo, quantidade, validade } = {}) {
   if (validade < hoje()) {
     throw new ErroDeNegocio('validade já vencida: a doação não pode ser publicada');
   }
-  return repo.inserir({ tipo: t, quantidade: q, validade });
+  return repo.inserir({ tipo: t, quantidade: q, validade, doador: doadorOpcional(doador) });
 }
 
 // H2 — a ONG vê as doações disponíveis (CA2.1, CA2.2).
@@ -96,6 +122,19 @@ export async function listarDisponiveis() {
 // A validade do próprio dia ainda vale, então só entra quem venceu antes de hoje.
 export async function listarVencidasSemAceite() {
   return repo.listarVencidasSemAceite(hoje());
+}
+
+// H4b — o doador acompanha as próprias doações (CA4b.1 a CA4b.7).
+// "Vencida sem aceite" segue a regra da H4a: continua 'disponivel' e a validade é anterior
+// a hoje. Não existe status novo; a marca é calculada aqui para cada doação.
+export async function listarDoacoesDoDoador(nome) {
+  const doador = nomeDoDoador(nome, 'nome do doador');
+  const dia = hoje();
+  const doacoes = await repo.listarPorDoador(doador);
+  return doacoes.map((d) => ({
+    ...d,
+    vencida_sem_aceite: d.status === STATUS.DISPONIVEL && d.validade < dia
+  }));
 }
 
 // Doações aceitas que ainda esperam a confirmação de coleta (ADR 0001).

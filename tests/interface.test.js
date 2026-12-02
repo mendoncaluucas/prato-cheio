@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { criarApp } from '../src/app.js';
 import { migrar, limparBanco, encerrar } from '../src/db.js';
+import * as repo from '../src/repositorio.js';
 import { ongAprovada } from './ajudantes.js';
 
 let servidor;
@@ -205,5 +206,54 @@ describe('interface: ações que enviam ao servidor', () => {
     doc.getElementById('publicar').click();
     await esperar(() => doc.getElementById('aviso').textContent === 'Doação publicada.');
     expect(doc.getElementById('tipo').value).toBe('');
+  });
+});
+
+// H4b — o doador publica com o nome e acompanha as próprias doações.
+describe('interface: minhas doações (H4b)', () => {
+  function consultarMinhas(doc, nome) {
+    doc.getElementById('nome-doador').value = nome;
+    doc.getElementById('consultar').click();
+  }
+
+  it('publicar com o nome e consultar com outra caixa mostra a doação e o status', async () => {
+    const doc = await abrirPagina();
+    doc.getElementById('doador').value = 'Padaria Central';
+    doc.getElementById('tipo').value = 'Arroz';
+    doc.getElementById('quantidade').value = '5 kg';
+    doc.getElementById('validade').value = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+    doc.getElementById('publicar').click();
+    await esperar(() => doc.getElementById('aviso').textContent === 'Doação publicada.');
+
+    consultarMinhas(doc, ' padaria CENTRAL ');
+
+    await esperar(() => doc.getElementById('minhas').textContent.includes('Arroz'));
+    expect(doc.getElementById('minhas').textContent).toContain('Disponível');
+    expect(doc.getElementById('minhas-destaque').hidden).toBe(true);
+  });
+
+  it('destaca a contagem das doações que venceram sem aceite', async () => {
+    const vencida = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+    await repo.inserir({ tipo: 'Pão', quantidade: '5', validade: vencida, doador: 'Padaria Central' });
+    await repo.inserir({ tipo: 'Leite', quantidade: '2', validade: vencida, doador: 'Padaria Central' });
+    const doc = await abrirPagina();
+
+    consultarMinhas(doc, 'Padaria Central');
+
+    await esperar(() => !doc.getElementById('minhas-destaque').hidden);
+    expect(doc.getElementById('minhas-destaque').textContent).toContain('2 doações');
+    expect(doc.getElementById('minhas').textContent).toContain('venceu sem aceite');
+  });
+
+  it('consultar sem nome mostra o erro da API e doador sem doações mostra a lista vazia', async () => {
+    await publicarPelaApi();
+    const doc = await abrirPagina();
+
+    consultarMinhas(doc, '   ');
+    await esperar(() => doc.getElementById('minhas-erro').textContent.includes('nome'));
+
+    consultarMinhas(doc, 'Ninguém');
+    await esperar(() => doc.getElementById('minhas').textContent.includes('Nenhuma doação'));
+    expect(doc.getElementById('minhas-erro').hidden).toBe(true);
   });
 });

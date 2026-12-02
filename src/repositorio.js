@@ -15,12 +15,12 @@ function agora() {
 
 // Insere a doação e devolve a linha criada.
 // O status 'disponivel' vem do DEFAULT do schema.
-export async function inserir({ tipo, quantidade, validade }) {
+export async function inserir({ tipo, quantidade, validade, doador }) {
   const { rows } = await query(
-    `INSERT INTO doacoes (tipo, quantidade, validade, criada_em)
-     VALUES (?, ?, ?, ?)
+    `INSERT INTO doacoes (tipo, quantidade, validade, criada_em, doador)
+     VALUES (?, ?, ?, ?, ?)
      RETURNING *`,
-    [tipo, quantidade, validade, agora()]
+    [tipo, quantidade, validade, agora(), doador ?? null]
   );
   return rows[0];
 }
@@ -46,6 +46,17 @@ export async function listarVencidasSemAceite(hoje) {
       WHERE status = ? AND validade < ?
       ORDER BY validade DESC, id`,
     [STATUS.DISPONIVEL, hoje]
+  );
+  return rows;
+}
+
+// H4b — todas as doações de um doador, em qualquer status, da mais recente para a mais
+// antiga. O nome é comparado sem diferenciar maiúsculas de minúsculas; os espaços das
+// pontas já foram tirados na gravação e na consulta, em doacoes.js.
+export async function listarPorDoador(nome) {
+  const { rows } = await query(
+    `SELECT * FROM doacoes WHERE LOWER(doador) = LOWER(?) ORDER BY id DESC`,
+    [nome]
   );
   return rows;
 }

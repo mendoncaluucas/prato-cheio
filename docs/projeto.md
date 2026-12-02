@@ -88,8 +88,8 @@ Decisões de comportamento:
 ### H4a — ver as doações que venceram sem aceite
 
 A H4 tinha dois comportamentos ("acompanhar" e "ser avisado") e dependia de saber quem é o
-doador, o que o sistema ainda não registra. Ela foi quebrada: a H4a entra agora, e a H4b
-(avisar o doador) fica para quando houver identificação de doador.
+doador, o que o sistema ainda não registra. Ela foi quebrada: a H4a entra primeiro, e a H4b
+(identificar o doador e avisá-lo das doações dele) vem logo depois, descrita mais abaixo.
 
 > Como **doador**, quero ver as doações que passaram da validade sem nenhuma ONG aceitar,
 > para saber se vale a pena continuar publicando.
@@ -107,7 +107,63 @@ Rota: `GET /api/doacoes/vencidas`. Na interface, a seção *Vencidas sem aceite*
 Decisões de comportamento:
 - **"Vencida" continua sem ser um status.** A consulta usa a data, como a RN2 e o relatório
   semanal, e nenhuma coluna nova foi criada.
-- **Limitação:** sem identificação de doador, a lista mostra as doações de todos.
+- **Limitação:** a H4a mostra as vencidas de todos os doadores. A lista de cada doador
+  vem da H4b.
+
+### H4b — acompanhar as próprias doações e ver as que venceram
+
+Com a H4a pronta, faltava o sistema saber de quem é cada doação. A H4b acrescenta uma
+identificação mínima e deixa o doador acompanhar só o que ele publicou.
+
+> Como **doador**, quero acompanhar as doações que publiquei e ser avisado quando alguma
+> expirar sem ser aceita, para saber se vale a pena continuar publicando.
+
+Rota: `GET /api/doadores/:nome/doacoes`. Na interface, o campo *Seu nome (opcional)* ao
+publicar e a seção *Minhas doações*.
+
+| Critério | Dado / Quando / Então |
+|---|---|
+| CA4b.1 | **Dado** um doador que publicou uma doação informando o nome, **quando** ele consulta as suas doações, **então** ela aparece, com status `disponivel` |
+| CA4b.2 | **Dado** doações de outro doador e doações sem doador, **quando** ele consulta, **então** só as dele aparecem |
+| CA4b.3 | **Dado** uma doação dele que passou da validade sem aceite, **quando** ele consulta, **então** ela vem marcada como vencida sem aceite (`vencida_sem_aceite`), e as dentro do prazo não |
+| CA4b.4 | **Dado** doações dele aceita, coletada e retirada, **quando** ele consulta, **então** cada uma vem com o status certo, a ONG e o motivo da retirada quando existem, e nenhuma conta como vencida sem aceite |
+| CA4b.5 | **Dado** um doador que publicou como "Padaria Central", **quando** ele consulta com outras maiúsculas ou com espaços nas pontas, **então** encontra as mesmas doações |
+| CA4b.6 | **Dado** um doador sem nenhuma doação, **quando** ele consulta, **então** a API responde 200 com lista vazia |
+| CA4b.7 | **Dado** um nome só com espaços, com mais de 100 caracteres ou com caractere nulo, **quando** ele consulta, **então** a API recusa com 400 |
+| CA4b.8 | **Dado** um doador que publica sem informar o nome, **quando** envia tipo, quantidade e validade válidos, **então** a doação é criada normalmente, só não aparece em "Minhas doações" de ninguém |
+
+Rastreabilidade (critério ↔ teste):
+
+| Critério | Teste |
+|---|---|
+| CA4b.1 | `tests/doador.test.js`, "mostra na lista do doador a doação que ele publicou" |
+| CA4b.2 | `tests/doador.test.js`, "não mostra a doação de outro doador nem a que não tem doador" |
+| CA4b.3 | `tests/doador.test.js`, "marca como vencida sem aceite a doação que passou da validade" |
+| CA4b.4 | `tests/doador.test.js`, "mostra aceita, coletada e retirada com o status, a ONG e o motivo" |
+| CA4b.5 | `tests/doador.test.js`, "encontra o doador com o nome em outras maiúsculas e com espaços nas pontas" e "grava o nome do doador sem os espaços das pontas" |
+| CA4b.6 | `tests/doador.test.js`, "responde 200 com lista vazia para o doador sem doações" |
+| CA4b.7 | `tests/doador.test.js`, "recusa com 400 o nome ..." (três casos) |
+| CA4b.8 | `tests/doador.test.js`, "continua aceitando a publicação sem doador" e "recusa na publicação o doador ..." (entrada inválida) |
+| Interface | `tests/interface.test.js`, bloco "minhas doações (H4b)": publicar com nome e consultar, destaque das vencidas, nome vazio e doador sem doações |
+
+Decisões de comportamento:
+- **Identificação mínima, sem login.** Uma coluna `doador` (texto) em `doacoes`, criada em
+  `migrar()` só se ainda não existir. O campo é opcional na publicação, para não quebrar a
+  H1: quando vem, passa pelas mesmas defesas dos outros textos (espaços das pontas
+  cortados, vazio vale como ausente, caractere nulo recusado) e tem limite de 100
+  caracteres.
+- **O nome é comparado sem diferenciar maiúsculas de minúsculas**, e sem os espaços das
+  pontas. Acentos contam: "Padaria" e "Pádaria" são nomes diferentes.
+- **"Vencida" continua sem ser um status.** A marca `vencida_sem_aceite` é calculada pela
+  mesma regra da H4a (continua `disponivel` e a validade é anterior a hoje). A lista vem
+  da mais recente para a mais antiga. `GET /api/doacoes/vencidas` não mudou.
+- **O aviso é na tela.** A seção mostra um destaque com a quantidade de doações do doador
+  que venceram sem aceite. O navegador guarda o último nome consultado (`localStorage`),
+  então ao abrir a página o aviso já aparece, se o armazenamento estiver disponível.
+- **Limitações:** não há login, então qualquer pessoa que saiba o nome vê a lista daquele
+  doador, e duas pessoas que usem o mesmo nome compartilham a lista. Não há e-mail, push
+  nem outra notificação: o doador só é avisado se abrir a página. Doações publicadas
+  antes da H4b não têm doador e não aparecem em nenhuma lista.
 
 ### H6a — aprovar o cadastro de uma ONG
 
