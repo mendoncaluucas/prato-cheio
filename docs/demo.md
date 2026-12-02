@@ -2,7 +2,7 @@
 
 *Trabalho 3 · 3 minutos · outra pessoa precisa conseguir reproduzir só lendo isto*
 
-[URL da demo online: preencher depois da publicação]
+Demo online: https://prato-cheio.onrender.com (plano gratuito do Render, banco no Neon). Se ficar parada, a primeira requisição leva cerca de um minuto para acordar o servidor. O roteiro abaixo roda local; online dá para repetir os passos pela página, menos o INSERT da doação vencida.
 
 ## Antes de começar
 
