@@ -6,6 +6,7 @@
   mantido para o piloto acadêmico. Deve ser substituído se o sistema passar a ser usado
   de verdade por mais de uma cidade.
 - **Revisto em:** 04/11/2026 — versão alterada de 16 para 18, a do projeto criado no Neon. A decisão de usar o Neon não mudou.
+- **Revisto em:** 01/12/2026 — na prática, o `npm test` passou a exigir um PostgreSQL descartável (`DATABASE_URL_TESTE`), que no README e no CI sobe em contêiner Docker. O ADR tinha deixado o Docker de fora como caminho do grupo; ele continua fora como banco do grupo (que segue sendo o Neon), mas virou requisito para rodar os testes. A decisão de onde o banco do grupo mora não mudou.
 
 ## Contexto
 O `src/db.js` já foi desenhado para isolar a troca de banco (SQLite → PostgreSQL) atrás

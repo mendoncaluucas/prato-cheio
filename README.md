@@ -67,14 +67,18 @@ O CI sobe o seu próprio PostgreSQL descartável a cada execução e roda a mesm
 src/server.js        entrypoint (npm start)
 src/db.js            conexão e schema do PostgreSQL
 src/app.js           rotas da API
-src/doacoes.js       regras de negócio      <- implementar (U1)
-src/repositorio.js   acesso ao banco (SQL)  <- implementar (U1)
+src/doacoes.js       regras de negócio
+src/repositorio.js   acesso ao banco (SQL)
+src/status.js        constantes dos status de doação e de ONG
+src/datas.js         datas no fuso local (hoje, dia da semana)
+src/relatorio.js     cálculo do relatório semanal
 public/index.html    interface (funciona no celular)
-tests/               testes automatizados
+tests/               testes automatizados (142 testes em 6 arquivos)
 docs/analise.md      documento de análise   (Trabalho 1)
 docs/projeto.md      documento de projeto   (Trabalho 2)
 docs/adr/            decisões arquiteturais (Trabalho 2)
 docs/validacao.md    validação e testes     (Trabalho 3)
+docs/evidencias-integracao.md  cenários de integração com evidências
 docs/refatoracoes.md refatorações feitas    (Trabalho 3)
 docs/demo.md         roteiro da demo        (Trabalho 3)
 docs/retrospectivas/ retrospectiva de cada iteração
@@ -110,11 +114,11 @@ Uma história só está pronta quando:
 
 **Pronto — Unidade 1 (Análise):** o documento de análise completo (`docs/analise.md`) e o
 **walking skeleton**: `src/doacoes.js` (regras de negócio), `src/repositorio.js` (SQL) e
-7 testes em `tests/doacoes.test.js`, cobrindo os critérios de aceite. A história zero
+7 testes em `tests/doacoes.test.js`, cobrindo os critérios de aceite (hoje a suíte inteira tem 142 testes). A história zero
 funciona ponta a ponta — **um doador publica uma doação → uma ONG vê a doação → a ONG a
 aceita e ela sai da lista** —, e a interface exibe as recusas da API.
 
-**Em andamento — Unidade 2 (Projeto):** decisões de projeto e tabela de trade-offs em
+**Pronto — Unidade 2 (Projeto):** decisões de projeto e tabela de trade-offs em
 `docs/projeto.md`, e os ADRs em `docs/adr/`, ambos aceitos: o 0001 define o escopo do
 incremento e o 0002, como o PostgreSQL sobe na Unidade 3.
 
@@ -122,12 +126,15 @@ O incremento do ADR 0001 está implementado: doação com a janela vencida some 
 não pode mais ser aceita (RN2), a ONG confirma a coleta em `POST /api/doacoes/:id/coletar`,
 e cada doação guarda a hora em que foi publicada, aceita e coletada. As colunas novas são acrescentadas ao subir o servidor.
 
-**Pronto — Unidade 2 (Projeto):** H6b e H6c, diagramas, requisitos não-funcionais e
-critérios de validação, no branch `entrega-2`.
+Também entraram na Unidade 2 as histórias H6b e H6c, os diagramas, os requisitos
+não-funcionais e os critérios de validação (branch `entrega-2`).
 
-**Em andamento — Unidade 3 (Construção):** H4a (doações que venceram sem aceite) e a
-migração para PostgreSQL ([ADR 0003](docs/adr/0003-migrar-sqlite-para-postgresql.md)),
-que o código já completa: o SQLite saiu do `src/db.js`.
+**Unidade 3 (Construção):** estão na `main` a H4a (doações que venceram sem aceite), a H4b
+(o doador acompanha as próprias doações), a H6a (cadastro e aprovação de ONG) e a migração
+para PostgreSQL ([ADR 0003](docs/adr/0003-migrar-sqlite-para-postgresql.md)), que já saiu do
+`src/db.js`. Ficaram de fora a H5 (voluntário), a proximidade (RN4) e o retorno da doação
+não coletada à lista (RNI3). O confronto com os critérios de aceite está em
+[`docs/validacao.md`](docs/validacao.md).
 
 ## Uso de IA
 

@@ -8,7 +8,7 @@ stateDiagram-v2
     direction LR
     [*] --> disponivel : publicar<br/>[tipo, quantidade e validade válidos e validade ≥ hoje]
 
-    disponivel --> aceita : aceitar(ong)<br/>[validade ≥ hoje]
+    disponivel --> aceita : aceitar(ong)<br/>[validade ≥ hoje, ONG cadastrada e aprovada]
     disponivel --> retirada : retirar(motivo)
 
     aceita --> coletada : confirmar coleta
@@ -41,7 +41,7 @@ Cada transição corresponde a uma rota da API:
 | Transição | Rota | Condição | Regra |
 |---|---|---|---|
 | → `disponivel` | `POST /api/doacoes` | os três campos preenchidos, validade numa data real e não anterior a hoje | RN1, RNI1 |
-| `disponivel` → `aceita` | `POST /api/doacoes/:id/aceitar` | nome da ONG informado e validade não anterior a hoje | RN3, RN2 |
+| `disponivel` → `aceita` | `POST /api/doacoes/:id/aceitar` | nome da ONG informado, validade não anterior a hoje e ONG cadastrada e aprovada (a checagem da ONG vem por último) | RN3, RN2, H6a |
 | `aceita` → `coletada` | `POST /api/doacoes/:id/coletar` | — | ADR 0001 |
 | `disponivel` ou `aceita` → `retirada` | `POST /api/doacoes/:id/retirar` | motivo informado | H6c |
 
