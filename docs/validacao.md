@@ -172,8 +172,8 @@ Comparamos o que os documentos dizem com o que o código faz. As divergências e
 | ADR 0003 e 0004 falam em "quatro consultas com `RETURNING`" e no SQLite como banco "de hoje"; `repositorio.js` tem seis com `RETURNING` | ADRs | mantidos: são registros datados (08/10), e o ADR 0003 já tem a nota de revisão |
 | Comentário em `src/doacoes.js:20` ainda cita o `node:sqlite` | código | **não corrigido** |
 | Comentários em `src/repositorio.js:11` e `:98` ainda tratam o SQLite como banco em uso | código | **não corrigido** |
-| `docs/refatoracoes.md` ainda tem o marcador "link da execução do CI verde: (colar o link do PR depois do push)" e o "(ajustar com o que o grupo de fato fez)" no uso de IA | documento | **não corrigido**: dependem de informação que só o grupo tem |
-| `docs/integracao.md` tem dois marcadores `[revisar: Victor]` abertos | documento | **não corrigido**, mesmo motivo |
+| `docs/refatoracoes.md` tinha o marcador "link da execução do CI verde" em branco e o "(ajustar com o que o grupo de fato fez)" no uso de IA | documento | corrigido: link do CI da `main` depois do #28 e a frase do uso de IA |
+| `docs/integracao.md` tinha dois marcadores `[revisar: Victor]` abertos | documento | corrigido, conferindo o log do CI do #27 e os PRs do repositório do professor |
 | `docs/analise.md` diz que "a suíte fecha em sete casos" | documento | mantido: é o registro da Unidade 1 |
 
 ## Testes da H4a e inversão de regras
