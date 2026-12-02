@@ -73,6 +73,8 @@ sequenceDiagram
         Regras-->>Rotas: ErroDeNegocio "doação já foi aceita por outra ONG"
     else validade < hoje
         Regras-->>Rotas: ErroDeNegocio "doação vencida: a janela de retirada já passou"
+    else ONG não cadastrada ou ainda pendente (H6a)
+        Regras-->>Rotas: ErroDeNegocio "ONG não cadastrada..." ou "ONG aguardando aprovação..."
     end
     Rotas-->>B: 400 { erro }
     Note over Repo,DB: o UPDATE nem chega a ser executado
@@ -101,3 +103,6 @@ que o segundo `UPDATE` não altera nada.
 | a recusa da ONG B vem do `UPDATE`, sempre | no caso comum, vem da verificação (segundo diagrama) | 3 |
 | sem casos de erro | fragmento `alt` com as quatro recusas e suas mensagens | 3 |
 | as ONGs em sequência | fragmento `par`: as duas leem a doação disponível antes de qualquer gravação | 4 |
+
+Depois da H6a o fragmento ganhou uma quinta recusa, a da ONG não aprovada. Nos dois diagramas, a consulta da ONG (`buscarOngPorNome`) fica depois das checagens da doação e não aparece como participante, para não poluir a disputa que o desenho quer mostrar.
+

@@ -301,8 +301,8 @@ Cada um mudou uma decisão concreta do projeto.
 
 | # | Requisito | Origem na Análise | Como afeta o design |
 |---|---|---|---|
-| RNF1 | **Integridade sob acesso simultâneo:** duas ONGs nunca ficam com a mesma doação, e uma doação coletada ou retirada não muda mais de estado | RNI2 ("quem chega primeiro leva") e risco R2 | decisão **D3**: toda mudança de status leva a condição no próprio `UPDATE` (aceitar, coletar e retirar), e a verificação em `doacoes.js` serve para dar a mensagem certa |
-| RNF2 | **Uso no navegador do celular, com conexão instável:** os voluntários e as ONGs operam na rua, sem instalar nada | stakeholder "voluntários entregadores" e restrição do caso | interface numa página só, sem bibliotecas nem etapa de build (cerca de 9 KB); toda recusa da API aparece na tela; os botões travam durante a requisição para que uma resposta lenta não gere um segundo aceite |
+| RNF1 | **Integridade sob acesso simultâneo:** duas ONGs nunca ficam com a mesma doação, e uma doação coletada ou retirada não muda mais de estado | RNI2 ("quem chega primeiro leva") e risco R2 | decisão **D3**: toda mudança de status leva a condição no próprio `UPDATE` (aceitar, coletar e retirar; a aprovação de ONG também), e a verificação em `doacoes.js` serve para dar a mensagem certa |
+| RNF2 | **Uso no navegador do celular, com conexão instável:** os voluntários e as ONGs operam na rua, sem instalar nada | stakeholder "voluntários entregadores" e restrição do caso | interface numa página só, sem bibliotecas nem etapa de build (cerca de 15 KB); toda recusa da API aparece na tela; os botões travam durante a requisição para que uma resposta lenta não gere um segundo aceite |
 | RNF3 | **Rastreabilidade sanitária mínima:** saber o quê, quanto, até quando e o que aconteceu com cada doação | stakeholder "vigilância sanitária" e conflito principal | três campos obrigatórios (RN1), validade em data real; a hora de cada etapa é gravada (`criada_em`, `aceita_em`, `coletada_em`, `retirada_em`) e a retirada exige motivo (H6c) |
 
 ### Como cada requisito pesou nas decisões
@@ -332,7 +332,7 @@ Como verificamos que as decisões funcionam:
 
 | O que | Como foi verificado | Onde |
 |---|---|---|
-| Critérios de aceite das histórias (H1–H3, H6b, H6c) | um teste automatizado por critério, rodando no CI a cada PR | `tests/doacoes.test.js` |
+| Critérios de aceite das histórias (H1–H3, H4a, H4b, H6a, H6b, H6c) | um teste automatizado por critério, rodando no CI a cada PR | `tests/doacoes.test.js`, `tests/doador.test.js` (H4b), `tests/ongs.test.js` (H6a) e `tests/interface.test.js` |
 | RNF1 — integridade sob acesso simultâneo | testes que chamam o repositório direto, sem a verificação da aplicação, e conferem que o `UPDATE` sozinho recusa a segunda mudança | bloco `garantias no próprio UPDATE (decisão D3)` |
 | RNF3 — dados mínimos e confiáveis | testes de entrada inválida: campos vazios, validade fora do formato, ONG ausente | bloco `validação de entrada` |
 | Os testes testam de verdade | cada regra foi removida de propósito, e o teste correspondente teve de falhar | registrado nos PRs #12, #14 e #15 |

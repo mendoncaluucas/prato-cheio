@@ -28,13 +28,13 @@ O teste unitário confere uma peça isolada. É rápido, barato e estável, mas 
 
 ### O pipeline
 
-O `.github/workflows/ci.yml` roda em todo push na `main` e em todo PR. Num runner Ubuntu, sobe um PostgreSQL 18 descartável, separado do banco do grupo no Neon porque os testes apagam os dados. Depois instala as dependências com `npm ci`, roda `npm test` e confere que a aplicação sobe: inicia o servidor e faz `curl --fail` em `/api/saude`.
+O `.github/workflows/ci.yml` roda em todo push na `main` e em todo PR. Num runner Ubuntu, sobe um PostgreSQL 18 descartável, separado do banco do grupo no Neon porque os testes apagam os dados. Depois instala as dependências com `npm ci`, roda `npm test`, mede a cobertura com `npm run test:cobertura` e confere que a aplicação sobe: inicia o servidor e faz `curl --fail` em `/api/saude`.
 
 ### Testes de integração que já temos
 
 Boa parte da nossa suíte já é de integração. `tests/doacoes.test.js` usa o `supertest` contra o app Express e passa por rota, regra e banco. `tests/interface.test.js` sobe o servidor e clica nos botões da página com jsdom.
 
-Desde a migração, local e CI usam o mesmo banco: o `npm test` só roda contra um PostgreSQL descartável, apontado por `DATABASE_URL_TESTE`. O comentário no `vitest.config.js` explica o motivo de um ajuste. No PostgreSQL compartilhado, um arquivo de teste podia apagar os dados do outro, e o commit `ed7323c` passou a rodar um arquivo por vez (`fileParallelism: false`). Entre as execuções do PR #27, uma falhou e as seguintes passaram depois desse ajuste. [revisar: Victor] Conferir no log da execução se a falha foi mesmo essa. Pelo commit é a causa mais provável, mas ninguém abriu o log.
+Desde a migração, local e CI usam o mesmo banco: o `npm test` só roda contra um PostgreSQL descartável, apontado por `DATABASE_URL_TESTE`. O comentário no `vitest.config.js` explica o motivo de um ajuste. No PostgreSQL compartilhado, um arquivo de teste podia apagar os dados do outro, e o commit `ed7323c` passou a rodar um arquivo por vez (`fileParallelism: false`). Entre as execuções do PR #27, a primeira falhou e as seguintes passaram depois desse ajuste. O log da execução que falhou mostra dois testes de `tests/interface.test.js` quebrados, enquanto `tests/doacoes.test.js` rodava ao mesmo tempo no mesmo banco. Isso é o que se espera de arquivos que limpam os dados uns dos outros, e as execuções com um arquivo por vez passaram.
 
 ### O fluxo combinado e os desvios
 
@@ -52,7 +52,7 @@ Foi aberto às 23:21 de 04/11 com a definição de pronto e a H4a, que já estav
 
 ### A armadilha do fork
 
-O README conta que o repositório nasceu de um fork do template do professor. Num fork, o GitHub costuma sugerir o repositório de origem como destino do PR, então um PR aberto sem atenção iria parar no repo do professor. Por isso a base do PR precisa ser a `main` do grupo. [revisar: Victor] Confirmar se isso já aconteceu com a gente. O que conferi foi que o #23 e o #25 têm base na `main` do nosso repositório, e não achei PR nosso no repo do professor.
+O README conta que o repositório nasceu de um fork do template do professor. Num fork, o GitHub costuma sugerir o repositório de origem como destino do PR, então um PR aberto sem atenção iria parar no repo do professor. Por isso a base do PR precisa ser a `main` do grupo. Já aconteceu uma vez: em 01/09 o Lucas abriu o PR #7 ("Docs/aula 04 criterios aceite") no repositório do template do professor, e ele está fechado. Os PRs #23 a #34 têm base na `main` do nosso repositório.
 
 ### O que o CI não cobre
 
@@ -68,4 +68,4 @@ O CI só garante o que os testes verificam. Por isso, na H4a, cada regra foi inv
 
 ## Uso de IA
 
-A IA ajudou a pesquisar as fontes e redigiu a primeira versão deste texto, que depois passou por uma revisão de estilo também feita com IA. A leitura, a conferência dos dois pontos marcados e a compreensão do conteúdo são do grupo.
+A IA ajudou a pesquisar as fontes e redigiu a primeira versão deste texto, que depois passou por uma revisão de estilo também feita com IA. A leitura, a conferência dos fatos no log do CI e nos PRs do GitHub e a compreensão do conteúdo são do grupo.

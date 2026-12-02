@@ -29,7 +29,8 @@
   - testes depois da mudança: 79 passando contra o PostgreSQL 18, mais 6 novos em
     `tests/banco.test.js` (guarda do `DATABASE_URL_TESTE`, `DATABASE_URL` obrigatória, coluna
     `DATE`, validade como texto, conversão da coluna antiga), 85 no total
-  - link da execução do CI verde: (colar o link do PR depois do push)
+  - link da execução do CI verde sobre PostgreSQL, na `main` depois do merge do #28:
+    https://github.com/mendoncaluucas/prato-cheio/actions/runs/46468621698
 
 ## Refatoração 2 — Status escritos à mão viram uma constante
 
@@ -86,4 +87,5 @@
 - `criarDoacao` tem uma validação longa que poderia ir para um módulo próprio.
 - Uso de IA: a IA apontou os trechos do código que valia melhorar (valores escritos à mão,
   código repetido, módulo grande demais) e propôs as extrações. O grupo revisou o diff e rodou
-  os testes. (ajustar com o que o grupo de fato fez)
+  os testes. O Victor revisou o diff e rodou a suíte antes de abrir o PR #27, e o Vinicius o
+  aprovou.

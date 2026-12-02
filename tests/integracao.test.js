@@ -186,6 +186,76 @@ describe('integração entre funcionalidades', () => {
     });
   });
 
+  // Cenário 4 (Unidade 3, com um caso de erro): H6a cadastrar ONG -> H1 publicar com doador (H4b)
+  // -> H3 aceitar com a ONG pendente (recusa) -> H6a aprovar -> H3 aceitar -> H4b "Minhas doações"
+  // -> coleta (ADR 0001) -> H6b relatório. Uma segunda doação, de outro doador, fica de fora da
+  // lista do primeiro e em aberto no relatório.
+  it('cenário 4: ONG pendente não aceita, depois de aprovada aceita, o doador acompanha e o relatório fecha', async () => {
+    const minhasDoacoes = (nome) => request(app).get(`/api/doadores/${encodeURIComponent(nome)}/doacoes`);
+
+    // A ONG se cadastra e fica pendente.
+    const cadastro = await request(app).post('/api/ongs').send({ nome: 'Mesa Solidária' });
+    expect(cadastro.status).toBe(201);
+    expect(cadastro.body).toMatchObject({ nome: 'Mesa Solidária', status: 'pendente', aprovada_em: null });
+
+    // Dois doadores identificados publicam.
+    const pao = await publicar({ tipo: 'Pão', quantidade: '20 unidades', validade: VALIDADE_FUTURA, doador: 'Padaria Central' });
+    const sopa = await publicar({ tipo: 'Sopa', quantidade: '10 porções', validade: VALIDADE_FUTURA, doador: 'Restaurante Sol' });
+    expect(pao.status).toBe(201);
+    expect(sopa.status).toBe(201);
+    const idPao = pao.body.id;
+    const idSopa = sopa.body.id;
+
+    // Erro: a ONG pendente tenta aceitar. A recusa diz o porquê e nada muda.
+    const recusa = await aceitar(idPao, 'Mesa Solidária');
+    expect(recusa.status).toBe(400);
+    expect(recusa.body.erro).toBe('ONG aguardando aprovação: ela só pode aceitar doações depois de aprovada');
+    expect(ids(await disponiveis())).toEqual([idPao, idSopa]);
+    const antes = await minhasDoacoes('Padaria Central');
+    expect(antes.status).toBe(200);
+    expect(antes.body).toHaveLength(1);
+    expect(antes.body[0]).toMatchObject({ id: idPao, status: 'disponivel', ong: null, vencida_sem_aceite: false });
+
+    // Quem administra aprova a ONG, e agora o aceite vale, em nome dela.
+    const aprovada = await request(app).post(`/api/ongs/${cadastro.body.id}/aprovar`).send();
+    expect(aprovada.status).toBe(200);
+    expect(aprovada.body).toMatchObject({ id: cadastro.body.id, status: 'aprovada' });
+    expect(aprovada.body.aprovada_em).toBeTruthy();
+
+    const aceita = await aceitar(idPao, 'Mesa Solidária');
+    expect(aceita.status).toBe(200);
+    expect(aceita.body).toMatchObject({ id: idPao, status: 'aceita', ong: 'Mesa Solidária', doador: 'Padaria Central' });
+    expect(ids(await disponiveis())).toEqual([idSopa]);
+    expect(ids(await aguardandoColeta())).toEqual([idPao]);
+
+    // O doador vê a doação aceita em "Minhas doações" (nome em outra caixa, como no CA4b.5);
+    // a doação do outro doador não aparece na lista dele.
+    const aceitaNaLista = await minhasDoacoes('  padaria central ');
+    expect(aceitaNaLista.status).toBe(200);
+    expect(aceitaNaLista.body).toHaveLength(1);
+    expect(aceitaNaLista.body[0]).toMatchObject({
+      id: idPao, status: 'aceita', ong: 'Mesa Solidária', vencida_sem_aceite: false
+    });
+
+    // A coleta é confirmada e a lista do doador mostra o novo status.
+    const coletada = await coletar(idPao);
+    expect(coletada.status).toBe(200);
+    expect(coletada.body).toMatchObject({ id: idPao, status: 'coletada', ong: 'Mesa Solidária' });
+    const coletadaNaLista = await minhasDoacoes('Padaria Central');
+    expect(coletadaNaLista.body[0]).toMatchObject({ id: idPao, status: 'coletada', vencida_sem_aceite: false });
+    expect(coletadaNaLista.body[0].coletada_em).toBeTruthy();
+    expect((await aguardandoColeta()).body).toEqual([]);
+
+    // O relatório fecha com os dois lados: 2 publicadas, 1 coletada no prazo, 1 em aberto, taxa de 50%.
+    const rel = await relatorio();
+    expect(rel.status).toBe(200);
+    expect(totais(rel)).toEqual({
+      publicadas: 2, coletadas: 1, coletadasAposVencimento: 0,
+      retiradas: 0, vencidasSemColeta: 0, emAberto: 1
+    });
+    expect(rel.body[0].taxaColeta).toBe(50);
+  });
+
   // Cenário de erro: RNI2 sob concorrência, pela API. Várias ONGs aceitam a mesma doação ao
   // mesmo tempo: exatamente uma ganha, as outras recebem 400 e a vencedora segue responsável.
   // A mutação sem o AND status do UPDATE não derruba este teste (as requisições HTTP quase
