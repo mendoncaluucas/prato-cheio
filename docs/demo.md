@@ -89,9 +89,10 @@ Não precisa clicar. Fale: "O que falta, dito com clareza. Não há login: qualq
 
 ## O que foi conferido ao preparar o roteiro
 
-Rodado em 02/12/2026 contra um PostgreSQL 18 descartável (`postgres:18-alpine`) e `npm start` numa porta livre, com a página real aberta no navegador: todos os passos acima, na ordem, produziram os avisos e as listas descritos. Não foi conferido o tempo falado com cronômetro (a estimativa vem da contagem: cerca de 310 palavras de fala mais os cliques) nem a demo online, que ainda não existe.
+Rodado em 02/12/2026 contra um PostgreSQL 18 descartável (`postgres:18-alpine`) e `npm start` numa porta livre, com a página real aberta no navegador: todos os passos acima, na ordem, produziram os avisos e as listas descritos. Não foi conferido o tempo falado com cronômetro (a estimativa vem da contagem: cerca de 310 palavras de fala mais os cliques) A demo online (https://prato-cheio.onrender.com) foi conferida só no `/api/saude` e na página inicial.
 
 ## Testado por
 
-Outro integrante executou este roteiro sem ajuda: **[nome]**, em **[data]**.
-Se ele travou em algum passo, o roteiro está incompleto — corrija antes de entregar.
+Em 02/12/2026, o roteiro foi executado a partir de um clone novo do repositório (`main` no commit `ad19f94`), seguindo só os comandos deste arquivo e do README, contra um PostgreSQL 18 descartável. O Victor pediu a execução e ela foi feita com apoio da IA: `npm install`, `npm run db:migrar`, `npm test` (141 testes passando), o INSERT da doação vencida e os passos da API na ordem do roteiro (cadastro e aprovação da ONG, publicação, aceite, consulta do doador, coleta, relatório, vencidas e o erro da ONG pendente). Todos responderam como o texto descreve.
+
+Uma correção veio dessa execução: os ids das doações e das ONGs não começam em 1 se a base já teve linhas, então o roteiro pela página funciona (os botões trazem o id), mas quem repetir os passos pela API precisa usar os ids devolvidos.
