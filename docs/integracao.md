@@ -28,7 +28,7 @@ O teste unitário confere uma peça isolada. É rápido, barato e estável, mas 
 
 ### O pipeline
 
-O `.github/workflows/ci.yml` roda em todo push na `main` e em todo PR. Num runner Ubuntu, sobe um PostgreSQL 18 descartável, separado do banco do grupo no Neon porque os testes apagam os dados. Depois instala as dependências com `npm ci`, roda `npm test` e confere que a aplicação sobe: inicia o servidor e faz `curl --fail` em `/api/saude`.
+O `.github/workflows/ci.yml` roda em todo push na `main` e em todo PR. Num runner Ubuntu, sobe um PostgreSQL 18 descartável, separado do banco do grupo no Neon porque os testes apagam os dados. Depois instala as dependências com `npm ci`, roda `npm test`, mede a cobertura com `npm run test:cobertura` e confere que a aplicação sobe: inicia o servidor e faz `curl --fail` em `/api/saude`.
 
 ### Testes de integração que já temos
 
